@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Afqoro/airdrop-farmer/internal/classify"
 	"github.com/Afqoro/airdrop-farmer/internal/feed"
 	"github.com/Afqoro/airdrop-farmer/internal/notify"
 	"github.com/Afqoro/airdrop-farmer/internal/state"
@@ -72,10 +73,32 @@ func main() {
 			note = fmt.Sprintf("\n(+%d lainnya di-skip notifikasi, tapi sudah ditandai seen)", len(fresh)-maxNotify)
 		}
 
+		// Klasifikasi tiap item untuk penanda kelayakan garap.
+		var actionable, spec, unclear int
+		for _, it := range limited {
+			lvl, _ := classify.Classify(it.Title)
+			switch lvl {
+			case classify.Actionable:
+				actionable++
+			case classify.Speculation:
+				spec++
+			default:
+				unclear++
+			}
+		}
+
 		var sb strings.Builder
-		fmt.Fprintf(&sb, "🪂 %d item airdrop baru:\n", len(fresh))
+		fmt.Fprintf(&sb, "🪂 %d item baru — ✅%d actionable, ⚠️%d spekulasi, ❔%d belum jelas:\n",
+			len(fresh), actionable, spec, unclear)
 		for i, it := range limited {
-			fmt.Fprintf(&sb, "\n%d. %s\n%s", i+1, it.Title, it.Link)
+			lvl, hits := classify.Classify(it.Title)
+			icon := classify.Icon(lvl)
+			label := classify.Label(lvl)
+			detail := ""
+			if len(hits) > 0 {
+				detail = fmt.Sprintf(" (sinyal: %s)", strings.Join(hits, ", "))
+			}
+			fmt.Fprintf(&sb, "\n%d. %s %s\n%s%s\n%s", i+1, icon, it.Title, label, detail, it.Link)
 		}
 		sb.WriteString(note)
 
