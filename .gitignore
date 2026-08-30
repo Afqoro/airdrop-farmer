@@ -1,0 +1,9 @@
+airdrop-farmer
+airdrop-farmer-*
+*.exe
+vendor/
+state.json
+*.log
+.DS_Store
+.idea/
+.vscode/
